@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">tienda</string>
+    <string name="bank_user_name">El nombre de usuario no puede estar en blanco</string>
+    <string name="at_least_two_names">Debes ingresar al menos un nombre y apellido</string>
+    <string name="no_more_than_four_names">No puedes agregar mas de 4 nombres</string>
+    <string name="no_blank_spaces_in_username">El username no puede tener espacios en blanco</string>
+    <string name="username_no_blank">El username no puede ser vacio</string>
+    <string name="at_least_one_digit">la contraseña debe contener almenos un número</string>
+    <string name="at_least_6_characters">la contraseña debe tener almenos 6 caracteres</string>
+    <string name="correct_user">Usuario correcto</string>
+</resources>
