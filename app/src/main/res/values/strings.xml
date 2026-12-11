@@ -9,4 +9,5 @@
     <string name="at_least_6_characters">la contraseña debe tener almenos 6 caracteres</string>
     <string name="correct_user">Usuario correcto</string>
     <string name="invalid_credentials">credenciales invalidas</string>
+    <string name="username_already_exists">El nombre de usuario ya está en uso</string>
 </resources>
