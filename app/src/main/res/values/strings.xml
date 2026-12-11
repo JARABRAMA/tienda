@@ -8,4 +8,5 @@
     <string name="at_least_one_digit">la contraseña debe contener almenos un número</string>
     <string name="at_least_6_characters">la contraseña debe tener almenos 6 caracteres</string>
     <string name="correct_user">Usuario correcto</string>
+    <string name="invalid_credentials">credenciales invalidas</string>
 </resources>
