@@ -15,7 +15,7 @@ class LoginUseCase(
     private val passwordEncryptor: PasswordEncryptor,
 ) {
 
-    fun execute(user: User): Result<User> {
+    suspend fun execute(user: User): Result<User> {
         validateUserUseCase.execute(user).onFailure { error ->
             return Result.failure(error)
         }

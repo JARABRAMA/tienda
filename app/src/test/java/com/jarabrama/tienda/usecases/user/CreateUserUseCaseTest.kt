@@ -6,11 +6,14 @@ import com.jarabrama.tienda.domain.exception.InvalidUserException
 import com.jarabrama.tienda.domain.model.User
 import com.jarabrama.tienda.domain.ports.PasswordEncryptor
 import com.jarabrama.tienda.domain.ports.UserPort
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import java.util.UUID
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -35,18 +38,18 @@ class CreateUserUseCaseTest {
         every { context.getString(R.string.username_already_exists) } returns "username already exists"
         every { validateUserUseCase.execute(any()) } returns Result.success(Unit)
         every { passwordEncryptor.encrypt(any()) } answers { "encrypted:${firstArg<String>()}" }
-        every { userPort.getUserByUserName(any()) } returns null
-        every { userPort.save(any()) } returns Unit
+        coEvery { userPort.getUserByUserName(any()) } returns null
+        coEvery { userPort.save(any()) } returns Unit
 
         createUserUseCase =
             CreateUserUseCase(context, userPort, validateUserUseCase, passwordEncryptor)
     }
 
     @Test
-    fun `a valid user is saved with the encrypted password`() {
+    fun `a valid user is saved with the encrypted password`() = runTest {
         val input = user(password = "secret1")
         val savedUser = slot<User>()
-        every { userPort.save(capture(savedUser)) } returns Unit
+        coEvery { userPort.save(capture(savedUser)) } returns Unit
 
         val result = createUserUseCase.execute(input)
 
@@ -58,17 +61,17 @@ class CreateUserUseCaseTest {
     }
 
     @Test
-    fun `the plain password is encrypted before saving`() {
+    fun `the plain password is encrypted before saving`() = runTest {
         createUserUseCase.execute(user(password = "secret1"))
 
         verify { passwordEncryptor.encrypt("secret1") }
     }
 
     @Test
-    fun `the user id is preserved`() {
+    fun `the user id is preserved`() = runTest {
         val id = UUID.randomUUID()
         val savedUser = slot<User>()
-        every { userPort.save(capture(savedUser)) } returns Unit
+        coEvery { userPort.save(capture(savedUser)) } returns Unit
 
         createUserUseCase.execute(user(id = id))
 
@@ -76,7 +79,7 @@ class CreateUserUseCaseTest {
     }
 
     @Test
-    fun `an invalid user is not saved`() {
+    fun `an invalid user is not saved`() = runTest {
         val validationError = InvalidUserException("invalid user")
         every { validateUserUseCase.execute(any()) } returns Result.failure(validationError)
 
@@ -84,13 +87,13 @@ class CreateUserUseCaseTest {
 
         assertTrue(result.isFailure)
         assertSame(validationError, result.exceptionOrNull())
-        verify(exactly = 0) { userPort.getUserByUserName(any()) }
-        verify(exactly = 0) { userPort.save(any()) }
+        coVerify(exactly = 0) { userPort.getUserByUserName(any()) }
+        coVerify(exactly = 0) { userPort.save(any()) }
     }
 
     @Test
-    fun `an existing username is rejected`() {
-        every { userPort.getUserByUserName("jdoe") } returns user()
+    fun `an existing username is rejected`() = runTest {
+        coEvery { userPort.getUserByUserName("jdoe") } returns user()
 
         val result = createUserUseCase.execute(user())
 
@@ -102,7 +105,7 @@ class CreateUserUseCaseTest {
             exception is InvalidUserException,
         )
         assertEquals("username already exists", exception?.message)
-        verify(exactly = 0) { userPort.save(any()) }
+        coVerify(exactly = 0) { userPort.save(any()) }
         verify(exactly = 0) { passwordEncryptor.encrypt(any()) }
     }
 

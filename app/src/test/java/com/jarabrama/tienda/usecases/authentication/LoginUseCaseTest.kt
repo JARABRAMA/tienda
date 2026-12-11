@@ -8,9 +8,12 @@ import com.jarabrama.tienda.domain.model.User
 import com.jarabrama.tienda.domain.ports.PasswordEncryptor
 import com.jarabrama.tienda.domain.ports.UserPort
 import com.jarabrama.tienda.usecases.user.ValidateUserUseCase
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -35,14 +38,13 @@ class LoginUseCaseTest {
         every { context.getString(R.string.invalid_credentials) } returns "credenciales invalidas"
         every { validateUserUseCase.execute(any()) } returns Result.success(Unit)
         every { passwordEncryptor.match(any(), any()) } returns true
-
         loginUseCase = LoginUseCase(context, userPort, validateUserUseCase, passwordEncryptor)
     }
 
     @Test
-    fun `matching credentials return the stored user`() {
+    fun `matching credentials return the stored user`() = runTest {
         val storedUser = user(password = "bcrypt-hash")
-        every { userPort.getUserByUserName("jdoe") } returns storedUser
+        coEvery { userPort.getUserByUserName("jdoe") } returns storedUser
 
         val result = loginUseCase.execute(user(password = "secret1"))
 
@@ -51,8 +53,8 @@ class LoginUseCaseTest {
     }
 
     @Test
-    fun `password is validated with the encryptor match function`() {
-        every { userPort.getUserByUserName("jdoe") } returns user(password = "bcrypt-hash")
+    fun `password is validated with the encryptor match function`() = runTest {
+        coEvery { userPort.getUserByUserName("jdoe") } returns user(password = "bcrypt-hash")
 
         loginUseCase.execute(user(password = "secret1"))
 
@@ -60,8 +62,8 @@ class LoginUseCaseTest {
     }
 
     @Test
-    fun `wrong password returns invalid credentials`() {
-        every { userPort.getUserByUserName("jdoe") } returns user(password = "bcrypt-hash")
+    fun `wrong password returns invalid credentials`() = runTest {
+        coEvery { userPort.getUserByUserName("jdoe") } returns user(password = "bcrypt-hash")
         every { passwordEncryptor.match(any(), any()) } returns false
 
         val result = loginUseCase.execute(user(password = "different456"))
@@ -70,8 +72,8 @@ class LoginUseCaseTest {
     }
 
     @Test
-    fun `unknown username returns invalid credentials`() {
-        every { userPort.getUserByUserName("jdoe") } returns null
+    fun `unknown username returns invalid credentials`() = runTest {
+        coEvery { userPort.getUserByUserName("jdoe") } returns null
 
         val result = loginUseCase.execute(user())
 
@@ -79,7 +81,7 @@ class LoginUseCaseTest {
     }
 
     @Test
-    fun `user properties are validated before looking up credentials`() {
+    fun `user properties are validated before looking up credentials`() = runTest {
         val validationError = InvalidUserException("invalid user")
         every { validateUserUseCase.execute(any()) } returns Result.failure(validationError)
 
@@ -87,7 +89,7 @@ class LoginUseCaseTest {
 
         assertTrue(result.isFailure)
         assertSame(validationError, result.exceptionOrNull())
-        verify(exactly = 0) { userPort.getUserByUserName(any()) }
+        coVerify(exactly = 0) { userPort.getUserByUserName(any()) }
     }
 
     private fun assertInvalidCredentials(result: Result<User>) {

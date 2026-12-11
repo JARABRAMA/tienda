@@ -5,9 +5,9 @@ import java.util.UUID
 
 interface UserPort {
 
-    fun getUserByUserName(username: String): User?
+    suspend fun getUserByUserName(username: String): User?
 
-    fun getUserById(id: UUID): User?
+    suspend fun getUserById(id: UUID): User?
 
-    fun save(user: User)
+    suspend fun save(user: User)
 }
