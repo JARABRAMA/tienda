@@ -1,0 +1,116 @@
+package com.jarabrama.tienda.ui.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.jarabrama.tienda.ui.screens.FiadosScreen
+import com.jarabrama.tienda.ui.screens.InicioScreen
+import com.jarabrama.tienda.ui.screens.InventarioScreen
+import com.jarabrama.tienda.ui.screens.LoginScreen
+import com.jarabrama.tienda.ui.screens.ReportesScreen
+import com.jarabrama.tienda.ui.screens.VentasScreen
+
+object Routes {
+    const val LOGIN = "login"
+    const val INICIO = "inicio"
+    const val INVENTARIO = "inventario"
+    const val VENTAS = "ventas"
+    const val FIADOS = "fiados"
+    const val REPORTES = "reportes"
+}
+
+enum class BottomDestination(
+    val route: String,
+    val label: String,
+    val icon: ImageVector,
+) {
+    Inicio(Routes.INICIO, "Inicio", Icons.Filled.Home),
+    Inventario(Routes.INVENTARIO, "Inventario", Icons.AutoMirrored.Filled.List),
+    Ventas(Routes.VENTAS, "Ventas", Icons.Filled.ShoppingCart),
+    Fiados(Routes.FIADOS, "Fiados", Icons.Filled.Person),
+    Reportes(Routes.REPORTES, "Reportes", Icons.Filled.Info),
+}
+
+@Composable
+fun TiendaNavHost(
+    navController: NavHostController = rememberNavController(),
+) {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val showBottomBar = BottomDestination.entries.any { it.route == currentRoute }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (showBottomBar) {
+                BottomBar(
+                    currentRoute = currentRoute,
+                    onDestinationSelected = { destination ->
+                        navController.navigate(destination.route) {
+                            popUpTo(Routes.INICIO) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.LOGIN,
+            modifier = Modifier.padding(innerPadding),
+        ) {
+            composable(Routes.LOGIN) {
+                LoginScreen(
+                    onLoginSuccess = {
+                        navController.navigate(Routes.INICIO) {
+                            popUpTo(Routes.LOGIN) { inclusive = true }
+                        }
+                    },
+                )
+            }
+            composable(Routes.INICIO) { InicioScreen() }
+            composable(Routes.INVENTARIO) { InventarioScreen() }
+            composable(Routes.VENTAS) { VentasScreen() }
+            composable(Routes.FIADOS) { FiadosScreen() }
+            composable(Routes.REPORTES) { ReportesScreen() }
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(
+    currentRoute: String?,
+    onDestinationSelected: (BottomDestination) -> Unit,
+) {
+    NavigationBar {
+        BottomDestination.entries.forEach { destination ->
+            NavigationBarItem(
+                selected = currentRoute == destination.route,
+                onClick = { onDestinationSelected(destination) },
+                icon = { Icon(destination.icon, contentDescription = destination.label) },
+                label = { Text(destination.label) },
+            )
+        }
+    }
+}

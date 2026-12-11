@@ -10,4 +10,6 @@
     <string name="correct_user">Usuario correcto</string>
     <string name="invalid_credentials">credenciales invalidas</string>
     <string name="username_already_exists">El nombre de usuario ya está en uso</string>
+    <string name="control_diario_de_ventas_inventario_y_fiados">Control diario de ventas inventario y fiados</string>
+    <string name="store">Tienda</string>
 </resources>
