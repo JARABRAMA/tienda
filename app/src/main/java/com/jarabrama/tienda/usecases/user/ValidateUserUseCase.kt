@@ -4,8 +4,12 @@ import android.content.Context
 import com.jarabrama.tienda.R
 import com.jarabrama.tienda.domain.exception.InvalidUserException
 import com.jarabrama.tienda.domain.model.User
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 
-class ValidateUserUseCase(private val context: Context) {
+class ValidateUserUseCase @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+) {
 
     fun execute(user: User): Result<Unit> {
        return runCatching {

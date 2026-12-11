@@ -4,11 +4,12 @@ import com.jarabrama.tienda.domain.model.User
 import com.jarabrama.tienda.domain.ports.UserPort
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
-import kotlinx.serialization.Serializable
 import java.util.UUID
+import javax.inject.Inject
+import kotlinx.serialization.Serializable
 
-class SupabaseUserRepository(
-    private val client: SupabaseClient = SupabaseClientProvider.client,
+class SupabaseUserRepository @Inject constructor(
+    private val client: SupabaseClient,
 ) : UserPort {
 
     override suspend fun getUserByUserName(username: String): User? =

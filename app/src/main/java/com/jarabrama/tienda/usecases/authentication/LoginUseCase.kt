@@ -7,9 +7,11 @@ import com.jarabrama.tienda.domain.model.User
 import com.jarabrama.tienda.domain.ports.PasswordEncryptor
 import com.jarabrama.tienda.domain.ports.UserPort
 import com.jarabrama.tienda.usecases.user.ValidateUserUseCase
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 
-class LoginUseCase(
-    private val context: Context,
+class LoginUseCase @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val userPort: UserPort,
     private val validateUserUseCase: ValidateUserUseCase,
     private val passwordEncryptor: PasswordEncryptor,
