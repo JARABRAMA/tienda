@@ -13,19 +13,15 @@ import javax.inject.Inject
 class LoginUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val userPort: UserPort,
-    private val validateUserUseCase: ValidateUserUseCase,
     private val passwordEncryptor: PasswordEncryptor,
 ) {
 
-    suspend fun execute(user: User): Result<User> {
-        validateUserUseCase.execute(user).onFailure { error ->
-            return Result.failure(error)
-        }
+    suspend fun execute(username: String, password: String): Result<User> {
 
-        val storedUser = userPort.getUserByUserName(user.username)
+        val storedUser = userPort.getUserByUserName(username)
             ?: return invalidCredentials()
 
-        if (!passwordEncryptor.match(user.password, storedUser.password)) {
+        if (!passwordEncryptor.match(password, storedUser.password)) {
             return invalidCredentials()
         }
 

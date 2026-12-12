@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -26,13 +28,16 @@ import com.jarabrama.tienda.ui.screens.FiadosScreen
 import com.jarabrama.tienda.ui.screens.InicioScreen
 import com.jarabrama.tienda.ui.screens.InventarioScreen
 import com.jarabrama.tienda.ui.screens.LoginScreen
+import com.jarabrama.tienda.ui.screens.NuevoProductoScreen
 import com.jarabrama.tienda.ui.screens.ReportesScreen
 import com.jarabrama.tienda.ui.screens.VentasScreen
+import com.jarabrama.tienda.ui.viemodels.LoginViewModel
 
 object Routes {
     const val LOGIN = "login"
     const val INICIO = "inicio"
     const val INVENTARIO = "inventario"
+    const val NUEVO_PRODUCTO = "nuevo_producto"
     const val VENTAS = "ventas"
     const val FIADOS = "fiados"
     const val REPORTES = "reportes"
@@ -81,16 +86,32 @@ fun TiendaNavHost(
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(Routes.LOGIN) {
+                val viewModel: LoginViewModel = hiltViewModel()
+                val state by viewModel.state.collectAsStateWithLifecycle()
+
+
                 LoginScreen(
                     onLoginSuccess = {
                         navController.navigate(Routes.INICIO) {
                             popUpTo(Routes.LOGIN) { inclusive = true }
                         }
                     },
+                    state = state,
+                    onEvent = viewModel::onEvent
                 )
             }
             composable(Routes.INICIO) { InicioScreen() }
-            composable(Routes.INVENTARIO) { InventarioScreen() }
+            composable(Routes.INVENTARIO) {
+                InventarioScreen(
+                    onNewProductClick = { navController.navigate(Routes.NUEVO_PRODUCTO) },
+                )
+            }
+            composable(Routes.NUEVO_PRODUCTO) {
+                NuevoProductoScreen(
+                    onBack = { navController.popBackStack() },
+                    onSave = { navController.popBackStack() },
+                )
+            }
             composable(Routes.VENTAS) { VentasScreen() }
             composable(Routes.FIADOS) { FiadosScreen() }
             composable(Routes.REPORTES) { ReportesScreen() }

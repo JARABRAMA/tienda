@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,11 +50,18 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jarabrama.tienda.ui.events.LoginEvents
+import com.jarabrama.tienda.ui.states.LoginUiState
 
 @Composable
-fun LoginScreen(onLoginSuccess: () -> Unit) {
-    var username by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+fun LoginScreen(onLoginSuccess: () -> Unit, state: LoginUiState, onEvent: (LoginEvents) -> Unit) {
+
+    LaunchedEffect(state.isSuccessLogin) {
+        if (state.isSuccessLogin) {
+            onLoginSuccess()
+        }
+    }
+
     val scrollState = rememberScrollState()
     Column(
         modifier = Modifier
@@ -67,10 +76,12 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
         StoreHeader()
         Spacer(modifier = Modifier.height(24.dp))
         LoginCard(
-            username = username,
-            onUsernameChange = { username = it },
-            password = password,
-            onPasswordChange = { password = it },
+            username = state.usernameInput,
+            onUsernameChange = { onEvent(LoginEvents.OnInputUserName(it)) },
+            password = state.passwordInput,
+            onPasswordChange = { onEvent(LoginEvents.OnInputPassword(it)) },
+            state = state,
+            onEvent = onEvent,
         )
     }
 }
@@ -119,6 +130,8 @@ private fun LoginCard(
     onUsernameChange: (String) -> Unit,
     password: String,
     onPasswordChange: (String) -> Unit,
+    state: LoginUiState,
+    onEvent: (LoginEvents) -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -144,6 +157,7 @@ private fun LoginCard(
                 value = username,
                 onValueChange = onUsernameChange,
                 placeholder = "Ej. ernesto.admin",
+                errorMessage = state.usernameErrorMessage,
                 imeAction = ImeAction.Next,
             )
 
@@ -153,11 +167,21 @@ private fun LoginCard(
                 onValueChange = onPasswordChange,
                 placeholder = "Ingresa tu contraseña",
                 isPassword = true,
+                errorMessage = state.passwordErrorMessage,
                 imeAction = ImeAction.Done,
             )
 
+            state.fromError?.let { message ->
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                )
+            }
+
             Button(
-                onClick = { },
+                onClick = { onEvent(LoginEvents.OnSubmit) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -167,14 +191,23 @@ private fun LoginCard(
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                enabled = !state.isLoading
             ) {
-                Text(
-                    text = "Entrar",
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.1.sp,
-                )
+                if (state.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                } else {
+                    Text(
+                        text = "Entrar",
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.1.sp,
+                    )
+                }
             }
         }
     }
@@ -187,6 +220,7 @@ private fun LoginField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     isPassword: Boolean = false,
+    errorMessage: String? = null,
     imeAction: ImeAction = ImeAction.Next,
 ) {
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
@@ -218,6 +252,17 @@ private fun LoginField(
                 color = MaterialTheme.colorScheme.onSurface,
             ),
             singleLine = true,
+            isError = errorMessage != null,
+            supportingText = errorMessage?.let {
+                {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                    )
+                }
+            },
             shape = RoundedCornerShape(12.dp),
             visualTransformation = if (isPassword && !passwordVisible) {
                 PasswordVisualTransformation()
@@ -253,6 +298,9 @@ private fun LoginField(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                errorBorderColor = MaterialTheme.colorScheme.error,
+                errorSupportingTextColor = MaterialTheme.colorScheme.error,
+                errorTrailingIconColor = MaterialTheme.colorScheme.error,
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 cursorColor = MaterialTheme.colorScheme.primary,

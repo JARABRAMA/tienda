@@ -12,4 +12,7 @@
     <string name="username_already_exists">El nombre de usuario ya está en uso</string>
     <string name="control_diario_de_ventas_inventario_y_fiados">Control diario de ventas inventario y fiados</string>
     <string name="store">Tienda</string>
+    <string name="mandatory_username">El nombre de usuuario es obligatorio</string>
+    <string name="mandatory_password">La contraseña es obligatoria</string>
+    <string name="password_length">La longitud de la contraseña debe ser mayor a 6 digitos</string>
 </resources>
