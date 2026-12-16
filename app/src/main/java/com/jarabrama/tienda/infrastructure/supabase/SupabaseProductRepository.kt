@@ -125,7 +125,7 @@ class SupabaseProductRepository @Inject constructor(
 
         // NOTE: total count requires a separate count query in Supabase; for now return best-effort page info.
         val totalData = products.size + offset
-        val totalPages = if (safeLimit == 0) 0 else ((totalData + safeLimit - 1) / safeLimit)
+        val totalPages = (totalData + safeLimit - 1) / safeLimit
         return com.jarabrama.tienda.domain.model.Page(
             data = products,
             size = safeLimit,
