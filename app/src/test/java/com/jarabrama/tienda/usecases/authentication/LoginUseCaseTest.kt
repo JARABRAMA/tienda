@@ -23,7 +23,6 @@ class LoginUseCaseTest {
 
     private lateinit var context: Context
     private lateinit var userPort: UserPort
-    private lateinit var validateUserUseCase: ValidateUserUseCase
     private lateinit var passwordEncryptor: PasswordEncryptor
     private lateinit var loginUseCase: LoginUseCase
 
@@ -31,12 +30,11 @@ class LoginUseCaseTest {
     fun setUp() {
         context = mockk()
         userPort = mockk()
-        validateUserUseCase = mockk()
         passwordEncryptor = mockk()
 
         every { context.getString(R.string.invalid_credentials) } returns "credenciales invalidas"
         every { passwordEncryptor.match(any(), any()) } returns true
-        loginUseCase = LoginUseCase(context, userPort, validateUserUseCase, passwordEncryptor)
+        loginUseCase = LoginUseCase(context, userPort, passwordEncryptor)
     }
 
     @Test
