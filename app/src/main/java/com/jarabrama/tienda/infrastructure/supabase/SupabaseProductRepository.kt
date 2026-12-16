@@ -85,18 +85,63 @@ class SupabaseProductRepository @Inject constructor(
     }
 
     override suspend fun filterProducts(
-        category: ProductCategory,
+        category: ProductCategory?,
         limit: Int,
         page: Int,
-        search: String,
+        search: String?,
     ): com.jarabrama.tienda.domain.model.Page<Product> {
-        // Not implemented yet (per request)
-        throw UnsupportedOperationException("filterProducts not implemented yet")
+        val safeLimit = if (limit <= 0) 10 else limit
+        val safePage = if (page < 0) 0 else page
+        val offset = safePage * safeLimit
+        val trimmedSearch = search?.trim().orEmpty()
+
+        val allRows = client.postgrest.from(PRODUCTS_TABLE)
+            .select {
+                filter {
+                    if (category != null) {
+                        contains("categories", listOf(category.name))
+                    }
+                    if (trimmedSearch.isNotEmpty()) {
+                        or {
+                            ilike("name", "%$trimmedSearch%")
+                            ilike("description", "%$trimmedSearch%")
+                        }
+                    }
+                }
+                limit(safeLimit.toLong())
+                range(offset.toLong(), (offset + safeLimit - 1).toLong())
+            }
+            .decodeList<ProductRow>()
+
+        val products = allRows.map { row ->
+            val pid = row.id?.let(UUID::fromString) ?: return@map row.toDomain(emptyList())
+            val batchRows = client.postgrest.from(PRODUCT_BATCHES_TABLE)
+                .select {
+                    filter { eq("product_id", pid.toString()) }
+                }
+                .decodeList<ProductBatchRow>()
+            row.toDomain(batchRows.map { it.toDomain(pid) })
+        }
+
+        // NOTE: total count requires a separate count query in Supabase; for now return best-effort page info.
+        val totalData = products.size + offset
+        val totalPages = if (safeLimit == 0) 0 else ((totalData + safeLimit - 1) / safeLimit)
+        return com.jarabrama.tienda.domain.model.Page(
+            data = products,
+            size = safeLimit,
+            first = safePage == 0,
+            last = products.size < safeLimit,
+            page = safePage,
+            totalPages = totalPages,
+            totalData = totalData,
+        )
     }
 
 
-
-    private suspend fun insertBatches(productId: UUID, batches: List<ProductBatch>): List<ProductBatch> {
+    private suspend fun insertBatches(
+        productId: UUID,
+        batches: List<ProductBatch>
+    ): List<ProductBatch> {
         if (batches.isEmpty()) return emptyList()
         val rows = batches.map { it.toProductBatchInsertRow(productId) }
         val inserted = client.postgrest.from(PRODUCT_BATCHES_TABLE)

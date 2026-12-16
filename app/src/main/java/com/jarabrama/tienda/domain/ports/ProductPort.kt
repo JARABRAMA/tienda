@@ -11,9 +11,10 @@ interface ProductPort {
     suspend fun delete(id: UUID)
     suspend fun getById(id: UUID): Product
     suspend fun filterProducts(
-        category: ProductCategory,
-        limit: Int,
-        page: Int,
-        search: String
+        category: ProductCategory? = null,
+        limit: Int = 10,
+        page: Int = 0,
+        search: String? = null,
     ): Page<Product>
+
 }
