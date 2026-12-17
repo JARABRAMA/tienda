@@ -28,10 +28,12 @@ import com.jarabrama.tienda.ui.screens.FiadosScreen
 import com.jarabrama.tienda.ui.screens.InicioScreen
 import com.jarabrama.tienda.ui.screens.InventarioScreen
 import com.jarabrama.tienda.ui.screens.LoginScreen
-import com.jarabrama.tienda.ui.screens.NuevoProductoScreen
+import com.jarabrama.tienda.ui.screens.NewProductScreen
 import com.jarabrama.tienda.ui.screens.ReportesScreen
 import com.jarabrama.tienda.ui.screens.VentasScreen
+import com.jarabrama.tienda.ui.viemodels.InventarioViewModel
 import com.jarabrama.tienda.ui.viemodels.LoginViewModel
+import com.jarabrama.tienda.ui.viemodels.NewProductViewModel
 
 object Routes {
     const val LOGIN = "login"
@@ -102,14 +104,22 @@ fun TiendaNavHost(
             }
             composable(Routes.INICIO) { InicioScreen() }
             composable(Routes.INVENTARIO) {
+                val viewModel: InventarioViewModel = hiltViewModel()
+                val state by viewModel.state.collectAsStateWithLifecycle()
                 InventarioScreen(
                     onNewProductClick = { navController.navigate(Routes.NUEVO_PRODUCTO) },
+                    state = state,
+                    onEvent = viewModel::onEvent,
                 )
             }
             composable(Routes.NUEVO_PRODUCTO) {
-                NuevoProductoScreen(
+                val viewModel: NewProductViewModel = hiltViewModel()
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                NewProductScreen(
+                    state = state,
+                    onEvent = viewModel::onEvent,
                     onBack = { navController.popBackStack() },
-                    onSave = { navController.popBackStack() },
+                    onSaveSuccess = { navController.popBackStack() },
                 )
             }
             composable(Routes.VENTAS) { VentasScreen() }

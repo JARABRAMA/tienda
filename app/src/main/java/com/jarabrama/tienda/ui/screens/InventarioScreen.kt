@@ -21,7 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,11 +31,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -45,84 +41,62 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jarabrama.tienda.domain.model.Product
+import com.jarabrama.tienda.domain.model.ProductBatch
 import com.jarabrama.tienda.ui.components.CategoryChip
+import com.jarabrama.tienda.ui.components.PaginationBar
+import com.jarabrama.tienda.ui.events.InventarioEvent
+import com.jarabrama.tienda.ui.states.InventarioUiState
 
-private val ProductosDemo = listOf(
-    ProductoInventario(
-        nombre = "Yogurt Alpina Fresa 150g",
-        categoria = "Lácteos",
-        costo = 1800,
-        precio = 2500,
-        lotes = listOf(
-            LoteInventario("L-104", 5, "06/12/2026", estado = EstadoLote.VENCIDO),
-            LoteInventario("L-118", 12, "22/12/2026", estado = EstadoLote.VIGENTE),
-        ),
-    ),
-    ProductoInventario(
-        nombre = "Pan Tajado Bimbo Blanco",
-        categoria = "Panadería",
-        costo = 5100,
-        precio = 6800,
-        lotes = listOf(
-            LoteInventario("L-208", 4, "09/12/2026", estado = EstadoLote.POR_VENCER),
-        ),
-    ),
-    ProductoInventario(
-        nombre = "Leche Entera Alquería 1L",
-        categoria = "Lácteos",
-        costo = 3100,
-        precio = 4200,
-        lotes = listOf(
-            LoteInventario("L-312", 3, stockMinimo = 8, estado = EstadoLote.STOCK_BAJO),
-        ),
-    ),
-    ProductoInventario(
-        nombre = "Salchicha Ranchera x5",
-        categoria = "Embutidos",
-        costo = 6700,
-        precio = 8900,
-        lotes = listOf(
-            LoteInventario("L-091", 6, "12/12/2026", estado = EstadoLote.POR_VENCER),
-            LoteInventario("L-099", 10, "28/12/2026", estado = EstadoLote.VIGENTE),
-        ),
-    ),
-)
 
 @Composable
-fun InventarioScreen(onNewProductClick: () -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf(CategoriasInventario.first()) }
-
-    val productos = remember(query, selectedCategory) {
-        ProductosDemo.filter { producto ->
-            val coincideCategoria =
-                selectedCategory == CategoriasInventario.first() || producto.categoria == selectedCategory
-            val coincideNombre = producto.nombre.contains(query.trim(), ignoreCase = true)
-            coincideCategoria && coincideNombre
-        }
-    }
-
+fun InventarioScreen(
+    onNewProductClick: () -> Unit,
+    state: InventarioUiState,
+    onEvent: (InventarioEvent) -> Unit,
+) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
         ) {
             Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = "Inventario",
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 24.sp,
-                lineHeight = 30.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.25).sp,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Inventario",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.25).sp,
+                )
+                Button(
+                    onClick = onNewProductClick,
+                    shape = CircleShape,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Nuevo producto",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(12.dp))
 
             SearchField(
-                value = query,
-                onValueChange = { query = it },
+                value = state.query,
+                onValueChange = { onEvent(InventarioEvent.OnQueryChange(it)) },
             )
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -132,17 +106,48 @@ fun InventarioScreen(onNewProductClick: () -> Unit) {
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CategoriasInventario.forEach { categoria ->
+                CategoryChip(
+                    label = "Todos",
+                    selected = state.selectedCategory == null,
+                    onClick = { onEvent(InventarioEvent.OnCategoryChange(null)) },
+                )
+                com.jarabrama.tienda.domain.model.ProductCategory.entries.forEach { categoria ->
                     CategoryChip(
-                        label = categoria,
-                        selected = categoria == selectedCategory,
-                        onClick = { selectedCategory = categoria },
+                        label = categoria.displayName,
+                        selected = categoria == state.selectedCategory,
+                        onClick = { onEvent(InventarioEvent.OnCategoryChange(categoria)) },
                     )
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (productos.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                if (state.isLoading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else if (state.errorMessage != null) {
+                Text(
+                    text = state.errorMessage,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    textAlign = TextAlign.Center,
+                )
+            } else if (state.products.isEmpty()) {
                 Text(
                     text = "No se encontraron productos",
                     modifier = Modifier
@@ -153,42 +158,30 @@ fun InventarioScreen(onNewProductClick: () -> Unit) {
                     lineHeight = 20.sp,
                     textAlign = TextAlign.Center,
                 )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    productos.forEach { producto ->
-                        ProductoCard(producto)
+                } else {
+                    Column(
+                        modifier = Modifier.padding(bottom = 80.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        state.products.forEach { producto ->
+                            ProductoCard(producto)
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(96.dp))
+            PaginationBar(
+                currentPage = state.page,
+                totalPages = state.totalPages,
+                isFirst = state.isFirstPage,
+                isLast = state.isLastPage,
+                onPreviousClick = { onEvent(InventarioEvent.OnPreviousPage) },
+                onNextClick = { onEvent(InventarioEvent.OnNextPage) },
+                onPageClick = { onEvent(InventarioEvent.OnPageSelected(it)) },
+                enabled = !state.isLoading,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
         }
-
-        ExtendedFloatingActionButton(
-            onClick = onNewProductClick,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp),
-            shape = CircleShape,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            icon = {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            },
-            text = {
-                Text(
-                    text = "Nuevo producto",
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.1.sp,
-                )
-            },
-        )
     }
 }
 
@@ -240,7 +233,7 @@ private fun SearchField(
 }
 
 @Composable
-private fun ProductoCard(producto: ProductoInventario) {
+private fun ProductoCard(producto: Product) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -254,14 +247,14 @@ private fun ProductoCard(producto: ProductoInventario) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = producto.nombre,
+                        text = producto.name,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 16.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "${producto.categoria} · Costo ${producto.costo.asPrecio()}",
+                        text = producto.categories.joinToString(", ") { it.displayName },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
@@ -270,7 +263,7 @@ private fun ProductoCard(producto: ProductoInventario) {
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = producto.precio.asPrecio(),
+                    text = (producto.batches.firstOrNull()?.price ?: 0).asPrecio(),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 20.sp,
                     lineHeight = 26.sp,
@@ -287,8 +280,17 @@ private fun ProductoCard(producto: ProductoInventario) {
                 modifier = Modifier.padding(top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                producto.lotes.forEach { lote ->
-                    LoteRow(lote)
+                if (producto.batches.isEmpty()) {
+                    Text(
+                        text = "Sin lotes",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                    )
+                } else {
+                    producto.batches.forEach { lote ->
+                        LoteRow(lote)
+                    }
                 }
             }
         }
@@ -296,14 +298,14 @@ private fun ProductoCard(producto: ProductoInventario) {
 }
 
 @Composable
-private fun LoteRow(lote: LoteInventario) {
+private fun LoteRow(lote: ProductBatch) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = lote.asDetalle(),
+            text = lote.asDetalleInventario(),
             modifier = Modifier.weight(1f),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = FontFamily.Monospace,
@@ -314,50 +316,22 @@ private fun LoteRow(lote: LoteInventario) {
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.width(8.dp))
-        EstadoBadge(estado = lote.estado)
-    }
-}
-
-@Composable
-private fun EstadoBadge(estado: EstadoLote) {
-    val (label, containerColor, contentColor) = when (estado) {
-        EstadoLote.VENCIDO -> Triple(
-            "Vencido",
-            MaterialTheme.colorScheme.errorContainer,
-            MaterialTheme.colorScheme.onErrorContainer,
-        )
-
-        EstadoLote.VIGENTE -> Triple(
-            "Vigente",
-            MaterialTheme.colorScheme.secondaryContainer,
-            MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-
-        EstadoLote.POR_VENCER -> Triple(
-            "Por vencer",
-            MaterialTheme.colorScheme.surfaceVariant,
-            MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        EstadoLote.STOCK_BAJO -> Triple(
-            "Stock bajo",
-            MaterialTheme.colorScheme.errorContainer,
-            MaterialTheme.colorScheme.onErrorContainer,
-        )
-    }
-
-    Surface(
-        shape = CircleShape,
-        color = containerColor,
-        contentColor = contentColor,
-    ) {
+        val label = lote.stockLabel()
         Text(
             text = label,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
+            color = if (lote.stock <= 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.2.sp,
         )
     }
+}
+
+private fun ProductBatch.asDetalleInventario(): String = buildString {
+    append("Lote ").append(id?.toString()?.take(8) ?: "-").append(" · ").append(stock).append(" uds")
+    expirationDate?.let { append(" · ").append(it) }
+}
+
+private fun ProductBatch.stockLabel(): String {
+    return if (stock <= 0) "Sin stock" else "Stock: $stock"
 }

@@ -7,4 +7,5 @@ data class ProductBatch(
     val productId: UUID,
     val price: Int,
     val expirationDate: String? = null,
+    val stock: Int
 )

@@ -37,6 +37,7 @@ data class ProductBatchRow(
     val price: Int,
     @SerialName("expiration_date")
     val expirationDate: String? = null,
+    val stock: Int,
 )
 
 @Serializable
@@ -46,6 +47,7 @@ data class ProductBatchInsertRow(
     val price: Int,
     @SerialName("expiration_date")
     val expirationDate: String? = null,
+    val stock: Int,
 )
 
 fun Product.toProductInsertRow(): ProductInsertRow = ProductInsertRow(
@@ -64,6 +66,7 @@ fun ProductBatch.toProductBatchInsertRow(pid: UUID): ProductBatchInsertRow = Pro
     productId = pid.toString(),
     price = price,
     expirationDate = expirationDate,
+    stock = stock,
 )
 
 fun ProductBatchRow.toDomain(pid: UUID): ProductBatch = ProductBatch(
@@ -71,6 +74,7 @@ fun ProductBatchRow.toDomain(pid: UUID): ProductBatch = ProductBatch(
     productId = pid,
     price = price,
     expirationDate = expirationDate,
+    stock = stock,
 )
 
 fun ProductRow.toDomain(batches: List<ProductBatch>): Product = Product(

@@ -6,6 +6,7 @@ import com.jarabrama.tienda.domain.model.ProductCategory
 import com.jarabrama.tienda.domain.ports.ProductPort
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Count
 import java.util.UUID
 import javax.inject.Inject
 
@@ -95,8 +96,9 @@ class SupabaseProductRepository @Inject constructor(
         val offset = safePage * safeLimit
         val trimmedSearch = search?.trim().orEmpty()
 
-        val allRows = client.postgrest.from(PRODUCTS_TABLE)
+        val result = client.postgrest.from(PRODUCTS_TABLE)
             .select {
+                count(Count.EXACT)
                 filter {
                     if (category != null) {
                         contains("categories", listOf(category.name))
@@ -111,7 +113,7 @@ class SupabaseProductRepository @Inject constructor(
                 limit(safeLimit.toLong())
                 range(offset.toLong(), (offset + safeLimit - 1).toLong())
             }
-            .decodeList<ProductRow>()
+        val allRows = result.decodeList<ProductRow>()
 
         val products = allRows.map { row ->
             val pid = row.id?.let(UUID::fromString) ?: return@map row.toDomain(emptyList())
@@ -123,14 +125,13 @@ class SupabaseProductRepository @Inject constructor(
             row.toDomain(batchRows.map { it.toDomain(pid) })
         }
 
-        // NOTE: total count requires a separate count query in Supabase; for now return best-effort page info.
-        val totalData = products.size + offset
-        val totalPages = (totalData + safeLimit - 1) / safeLimit
+        val totalData = result.countOrNull()?.toInt() ?: (products.size + offset)
+        val totalPages = if (totalData == 0) 0 else (totalData + safeLimit - 1) / safeLimit
         return com.jarabrama.tienda.domain.model.Page(
             data = products,
             size = safeLimit,
             first = safePage == 0,
-            last = products.size < safeLimit,
+            last = (safePage + 1) >= totalPages || products.size < safeLimit,
             page = safePage,
             totalPages = totalPages,
             totalData = totalData,
