@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jarabrama.tienda.R
+import com.jarabrama.tienda.domain.model.User
 import com.jarabrama.tienda.ui.events.LoginEvents
 import com.jarabrama.tienda.ui.states.LoginUiState
 import com.jarabrama.tienda.usecases.authentication.LoginUseCase
+import com.jarabrama.tienda.usecases.user.LoadTrustedUsersUseCase
+import com.jarabrama.tienda.usecases.user.SaveTrustedUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,12 +21,26 @@ import javax.inject.Inject
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val loginUseCase: LoginUseCase,
+    private val loadTrustedUsersUseCase: LoadTrustedUsersUseCase,
+    private val saveTrustedUserUseCase: SaveTrustedUserUseCase,
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
 
     private val _state = MutableStateFlow(LoginUiState())
     val state = _state.asStateFlow()
+
+    init {
+        loadTrustedUsers()
+    }
+
+    private fun loadTrustedUsers() {
+        viewModelScope.launch {
+            loadTrustedUsersUseCase.execute().onSuccess { users ->
+                _state.update { it.copy(trustedUsers = users) }
+            }
+        }
+    }
 
     fun onEvent(event: LoginEvents) {
         when (event) {
@@ -36,6 +53,23 @@ class LoginViewModel @Inject constructor(
             }
 
             LoginEvents.OnSubmit -> {
+                onSubmit()
+            }
+
+            is LoginEvents.OnRememberUserChange -> {
+                _state.update { it.copy(rememberUser = event.remember) }
+            }
+
+            is LoginEvents.OnSelectTrustedUser -> {
+                _state.update {
+                    it.copy(
+                        usernameInput = event.user.username,
+                        passwordInput = event.user.password,
+                        usernameErrorMessage = null,
+                        passwordErrorMessage = null,
+                        fromError = null,
+                    )
+                }
                 onSubmit()
             }
         }
@@ -77,7 +111,17 @@ class LoginViewModel @Inject constructor(
             loginUseCase.execute(
                 username = _state.value.usernameInput,
                 password = _state.value.passwordInput
-            ).onSuccess {
+            ).onSuccess { loggedUser ->
+                if (_state.value.rememberUser) {
+                    saveTrustedUserUseCase.execute(
+                        User(
+                            id = loggedUser.id,
+                            name = loggedUser.name,
+                            username = loggedUser.username,
+                            password = _state.value.passwordInput,
+                        )
+                    )
+                }
                 _state.update { it.copy(isLoading = false, isSuccessLogin = true) }
             }.onFailure { error ->
                 _state.update {
