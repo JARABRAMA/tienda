@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.jarabrama.tienda.domain.model.Product
 import com.jarabrama.tienda.domain.model.ProductBatch
 import com.jarabrama.tienda.ui.components.CategoryChip
+import com.jarabrama.tienda.ui.components.ErrorMessage
 import com.jarabrama.tienda.ui.components.PaginationBar
 import com.jarabrama.tienda.ui.events.InventarioEvent
 import com.jarabrama.tienda.ui.states.InventarioUiState
@@ -52,6 +53,7 @@ import com.jarabrama.tienda.ui.states.InventarioUiState
 @Composable
 fun InventarioScreen(
     onNewProductClick: () -> Unit,
+    onProductClick: (Product) -> Unit,
     state: InventarioUiState,
     onEvent: (InventarioEvent) -> Unit,
 ) {
@@ -137,26 +139,16 @@ fun InventarioScreen(
                     CircularProgressIndicator()
                 }
             } else if (state.errorMessage != null) {
-                Text(
-                    text = state.errorMessage,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp),
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    textAlign = TextAlign.Center,
+                ErrorMessage(
+                    title = "Error al cargar el inventario",
+                    description = state.errorMessage,
+                    modifier = Modifier.padding(vertical = 24.dp),
                 )
             } else if (state.products.isEmpty()) {
-                Text(
-                    text = "No se encontraron productos",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    textAlign = TextAlign.Center,
+                ErrorMessage(
+                    title = "Sin productos",
+                    description = "No se encontraron productos",
+                    modifier = Modifier.padding(vertical = 24.dp),
                 )
                 } else {
                     Column(
@@ -164,7 +156,10 @@ fun InventarioScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         state.products.forEach { producto ->
-                            ProductoCard(producto)
+                            ProductoCard(
+                                producto = producto,
+                                onClick = { onProductClick(producto) },
+                            )
                         }
                     }
                 }
@@ -233,8 +228,12 @@ private fun SearchField(
 }
 
 @Composable
-private fun ProductoCard(producto: Product) {
+private fun ProductoCard(
+    producto: Product,
+    onClick: () -> Unit,
+) {
     Surface(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
