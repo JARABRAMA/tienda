@@ -14,35 +14,46 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.jarabrama.tienda.ui.screens.FiadosScreen
 import com.jarabrama.tienda.ui.screens.InicioScreen
 import com.jarabrama.tienda.ui.screens.InventarioScreen
 import com.jarabrama.tienda.ui.screens.LoginScreen
 import com.jarabrama.tienda.ui.screens.NewProductScreen
+import com.jarabrama.tienda.ui.screens.ProductDetailScreen
 import com.jarabrama.tienda.ui.screens.ReportesScreen
 import com.jarabrama.tienda.ui.screens.VentasScreen
 import com.jarabrama.tienda.ui.viemodels.InventarioViewModel
 import com.jarabrama.tienda.ui.viemodels.LoginViewModel
 import com.jarabrama.tienda.ui.viemodels.NewProductViewModel
+import com.jarabrama.tienda.ui.viemodels.ProductDetailViewModel
 
 object Routes {
     const val LOGIN = "login"
     const val INICIO = "inicio"
     const val INVENTARIO = "inventario"
     const val NUEVO_PRODUCTO = "nuevo_producto"
+    const val PRODUCT_DETAIL = "product_detail/{productId}"
     const val VENTAS = "ventas"
     const val FIADOS = "fiados"
     const val REPORTES = "reportes"
+
+    fun productDetail(productId: String): String = "product_detail/$productId"
 }
 
 enum class BottomDestination(
@@ -108,6 +119,11 @@ fun TiendaNavHost(
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 InventarioScreen(
                     onNewProductClick = { navController.navigate(Routes.NUEVO_PRODUCTO) },
+                    onProductClick = { product ->
+                        product.id?.toString()?.let { id ->
+                            navController.navigate(Routes.productDetail(id))
+                        }
+                    },
                     state = state,
                     onEvent = viewModel::onEvent,
                 )
@@ -120,6 +136,18 @@ fun TiendaNavHost(
                     onEvent = viewModel::onEvent,
                     onBack = { navController.popBackStack() },
                     onSaveSuccess = { navController.popBackStack() },
+                )
+            }
+            composable(
+                route = Routes.PRODUCT_DETAIL,
+                arguments = listOf(navArgument("productId") { type = NavType.StringType }),
+            ) {
+                val viewModel: ProductDetailViewModel = hiltViewModel()
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                ProductDetailScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
+                    onEvent = viewModel::onEvent,
                 )
             }
             composable(Routes.VENTAS) { VentasScreen() }
