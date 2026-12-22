@@ -791,11 +791,68 @@ private fun String.parseBatchDate(): Long? =
             ?.time
     }.getOrNull()
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, name = "Product detail")
 @Composable
 private fun ProductDetailScreenPreview() {
-    val sampleProductId = UUID.randomUUID()
-    val sampleProduct = Product(
+    TiendaTheme {
+        ProductDetailScreen(
+            state = ProductDetailUiState(product = sampleProduct()),
+            onBack = {},
+            onBatchSaved = {},
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Product detail - batch form")
+@Composable
+private fun ProductDetailScreenWithBatchFormPreview() {
+    TiendaTheme {
+        ProductDetailScreen(
+            state = ProductDetailUiState(
+                product = sampleProduct(),
+                stockInput = "20",
+                totalBatchPriceInput = "100000",
+                selectedPercentage = 15,
+                salePriceInput = "5750",
+                expirationDate = "30/12/2026",
+            ),
+            onBack = {},
+            onBatchSaved = {},
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Product detail - loading")
+@Composable
+private fun ProductDetailScreenLoadingPreview() {
+    TiendaTheme {
+        ProductDetailScreen(
+            state = ProductDetailUiState(isLoading = true),
+            onBack = {},
+            onBatchSaved = {},
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Product detail - error")
+@Composable
+private fun ProductDetailScreenErrorPreview() {
+    TiendaTheme {
+        ProductDetailScreen(
+            state = ProductDetailUiState(errorMessage = "No se pudo cargar el producto"),
+            onBack = {},
+            onBatchSaved = {},
+            onEvent = {},
+        )
+    }
+}
+
+private fun sampleProduct(): Product {
+    val sampleProductId = UUID.fromString("11111111-1111-1111-1111-111111111111")
+    return Product(
         id = sampleProductId,
         name = "Queso Campesino 500g",
         description = "Queso fresco artesanal en bloque de 500 gramos",
@@ -805,7 +862,7 @@ private fun ProductDetailScreenPreview() {
         ),
         batches = listOf(
             ProductBatch(
-                id = UUID.randomUUID(),
+                id = UUID.fromString("22222222-2222-2222-2222-222222222222"),
                 productId = sampleProductId,
                 unitPurchasePrice = 5000.0,
                 price = 6000,
@@ -813,7 +870,7 @@ private fun ProductDetailScreenPreview() {
                 stock = 12,
             ),
             ProductBatch(
-                id = UUID.randomUUID(),
+                id = UUID.fromString("33333333-3333-3333-3333-333333333333"),
                 productId = sampleProductId,
                 unitPurchasePrice = 4800.0,
                 price = 5800,
@@ -822,13 +879,4 @@ private fun ProductDetailScreenPreview() {
             ),
         ),
     )
-
-    TiendaTheme {
-        ProductDetailScreen(
-            state = ProductDetailUiState(product = sampleProduct),
-            onBack = {},
-            onBatchSaved = {},
-            onEvent = {},
-        )
-    }
 }
