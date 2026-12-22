@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -56,6 +55,7 @@ fun NewProductScreen(
     onEvent: (NewProductEvent) -> Unit,
     onBack: () -> Unit,
     onSaveSuccess: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(state.isSaved) {
         if (state.isSaved) {
@@ -77,7 +77,7 @@ fun NewProductScreen(
     }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .imePadding()
             .verticalScroll(rememberScrollState())
@@ -117,13 +117,8 @@ fun NewProductScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         ProductDetailsSection(
-            name = state.name,
-            onNameChange = { onEvent(NewProductEvent.OnNameChange(it)) },
-            description = state.description,
-            onDescriptionChange = { onEvent(NewProductEvent.OnDescriptionChange(it)) },
-            selectedCategories = state.selectedCategories,
-            onCategoryToggle = { onEvent(NewProductEvent.OnCategoryToggle(it)) },
-            enabled = !state.isSaving,
+            state = state,
+            onEvent = onEvent,
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -164,27 +159,28 @@ fun NewProductScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProductDetailsSection(
-    name: String,
-    onNameChange: (String) -> Unit,
-    description: String,
-    onDescriptionChange: (String) -> Unit,
-    selectedCategories: List<ProductCategory>,
-    onCategoryToggle: (ProductCategory) -> Unit,
-    enabled: Boolean,
+    state: NewProductUiState,
+    onEvent: (NewProductEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    SectionCard(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+    val enabled = !state.isSaving
+
+    SectionCard(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = modifier,
+    ) {
         FormField(
             label = stringResource(R.string.product_name),
-            value = name,
-            onValueChange = onNameChange,
+            value = state.name,
+            onValueChange = { onEvent(NewProductEvent.OnNameChange(it)) },
             placeholder = stringResource(R.string.product_name_placeholder),
             enabled = enabled,
         )
 
         FormField(
             label = stringResource(R.string.product_description),
-            value = description,
-            onValueChange = onDescriptionChange,
+            value = state.description,
+            onValueChange = { onEvent(NewProductEvent.OnDescriptionChange(it)) },
             placeholder = stringResource(R.string.product_description_placeholder),
             singleLine = false,
             enabled = enabled,
@@ -196,8 +192,8 @@ private fun ProductDetailsSection(
                 ProductCategory.entries.forEach { item ->
                     CategoryChip(
                         label = item.displayName,
-                        selected = item in selectedCategories,
-                        onClick = { if (enabled) onCategoryToggle(item) },
+                        selected = item in state.selectedCategories,
+                        onClick = { if (enabled) onEvent(NewProductEvent.OnCategoryToggle(item)) },
                     )
                 }
             }
@@ -208,10 +204,11 @@ private fun ProductDetailsSection(
 @Composable
 private fun SectionCard(
     color: Color,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = color,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -245,7 +242,6 @@ private fun FormField(
     placeholder: String,
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
-    mono: Boolean = false,
     singleLine: Boolean = true,
     enabled: Boolean = true,
 ) {
@@ -268,10 +264,9 @@ private fun FormField(
                 )
             },
             textStyle = TextStyle(
-                fontSize = if (mono) 13.sp else 14.sp,
-                lineHeight = if (mono) 18.sp else 20.sp,
-                fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
-                fontWeight = if (mono) FontWeight.Medium else FontWeight.Normal,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onSurface,
             ),
             singleLine = singleLine,
