@@ -42,6 +42,9 @@ import com.jarabrama.tienda.ui.viemodels.InventarioViewModel
 import com.jarabrama.tienda.ui.viemodels.LoginViewModel
 import com.jarabrama.tienda.ui.viemodels.NewProductViewModel
 import com.jarabrama.tienda.ui.viemodels.ProductDetailViewModel
+import com.jarabrama.tienda.ui.events.InventarioEvent
+
+private const val INVENTORY_REFRESH_KEY = "inventory_refresh"
 
 object Routes {
     const val LOGIN = "login"
@@ -114,9 +117,20 @@ fun TiendaNavHost(
                 )
             }
             composable(Routes.INICIO) { InicioScreen() }
-            composable(Routes.INVENTARIO) {
+            composable(Routes.INVENTARIO) { backStackEntry ->
                 val viewModel: InventarioViewModel = hiltViewModel()
                 val state by viewModel.state.collectAsStateWithLifecycle()
+                val shouldRefresh by backStackEntry.savedStateHandle
+                    .getStateFlow(INVENTORY_REFRESH_KEY, false)
+                    .collectAsStateWithLifecycle()
+
+                LaunchedEffect(shouldRefresh) {
+                    if (shouldRefresh) {
+                        viewModel.onEvent(InventarioEvent.OnRefresh)
+                        backStackEntry.savedStateHandle[INVENTORY_REFRESH_KEY] = false
+                    }
+                }
+
                 InventarioScreen(
                     onNewProductClick = { navController.navigate(Routes.NUEVO_PRODUCTO) },
                     onProductClick = { product ->
@@ -135,7 +149,12 @@ fun TiendaNavHost(
                     state = state,
                     onEvent = viewModel::onEvent,
                     onBack = { navController.popBackStack() },
-                    onSaveSuccess = { navController.popBackStack() },
+                    onSaveSuccess = {
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set(INVENTORY_REFRESH_KEY, true)
+                        navController.popBackStack()
+                    },
                 )
             }
             composable(
@@ -147,6 +166,12 @@ fun TiendaNavHost(
                 ProductDetailScreen(
                     state = state,
                     onBack = { navController.popBackStack() },
+                    onBatchSaved = {
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set(INVENTORY_REFRESH_KEY, true)
+                        navController.popBackStack()
+                    },
                     onEvent = viewModel::onEvent,
                 )
             }

@@ -81,17 +81,19 @@ private val SUGGESTED_MARGIN_PERCENTAGES = listOf(10, 15, 20, 25)
 fun ProductDetailScreen(
     state: ProductDetailUiState,
     onBack: () -> Unit,
+    onBatchSaved: () -> Unit,
     onEvent: (ProductDetailEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(state.isBatchSaved) {
         if (state.isBatchSaved) {
-            onBack()
+            onBatchSaved()
         }
     }
 
     when {
         state.isLoading -> {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = modifier.fillMaxSize()) {
                 ProductDetailTopBar(onBack = onBack)
                 Box(
                     modifier = Modifier
@@ -105,7 +107,7 @@ fun ProductDetailScreen(
         }
 
         state.product == null -> {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = modifier.fillMaxSize()) {
                 ProductDetailTopBar(onBack = onBack)
                 Box(
                     modifier = Modifier
@@ -115,7 +117,7 @@ fun ProductDetailScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = state.errorMessage ?: "Producto no encontrado",
+                        text = state.errorMessage ?: stringResource(R.string.product_not_found),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
@@ -131,17 +133,22 @@ fun ProductDetailScreen(
                 product = state.product,
                 onBack = onBack,
                 onEvent = onEvent,
+                modifier = modifier,
             )
         }
     }
 }
 
 @Composable
-private fun ProductDetailTopBar(onBack: () -> Unit) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+private fun ProductDetailTopBar(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Column(modifier = modifier.padding(horizontal = 16.dp)) {
         Spacer(modifier = Modifier.height(20.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, enabled = enabled) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.back_to_inventory),
@@ -174,6 +181,7 @@ private fun ProductDetailContent(
     product: Product,
     onBack: () -> Unit,
     onEvent: (ProductDetailEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val stock = state.stockInput.toIntOrNull()?.takeIf { it > 0 }
     val totalBatchPrice = state.totalBatchPriceInput.toDoubleOrNull()?.takeIf { it > 0.0 }
@@ -185,7 +193,7 @@ private fun ProductDetailContent(
     val salePrice = state.salePriceInput.toIntOrNull()?.takeIf { it > 0 }
     val canAddBatch = unitPurchasePrice != null && salePrice != null && !state.isSavingBatch
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -195,31 +203,7 @@ private fun ProductDetailContent(
         ) {
             Spacer(modifier = Modifier.height(20.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, enabled = !state.isSavingBatch) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.back_to_inventory),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                Column {
-                    Text(
-                        text = stringResource(R.string.product_detail_title),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 20.sp,
-                        lineHeight = 26.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = stringResource(R.string.product_detail_subtitle),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        letterSpacing = 0.1.sp,
-                    )
-                }
-            }
+            ProductDetailTopBar(onBack = onBack, enabled = !state.isSavingBatch)
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -232,21 +216,10 @@ private fun ProductDetailContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             AddBatchSection(
-                stockInput = state.stockInput,
-                onStockChange = { onEvent(ProductDetailEvent.OnStockChange(it)) },
-                totalBatchPriceInput = state.totalBatchPriceInput,
-                onTotalBatchPriceChange = { onEvent(ProductDetailEvent.OnTotalBatchPriceChange(it)) },
+                state = state,
                 unitPurchasePrice = unitPurchasePrice,
-                selectedPercentage = state.selectedPercentage,
-                onPercentageSelect = { onEvent(ProductDetailEvent.OnSuggestedPercentageSelect(it)) },
-                salePriceInput = state.salePriceInput,
-                onSalePriceChange = { onEvent(ProductDetailEvent.OnSalePriceChange(it)) },
-                expirationDate = state.expirationDate,
-                onExpirationDateChange = { onEvent(ProductDetailEvent.OnExpirationDateChange(it)) },
                 canAddBatch = canAddBatch,
-                isSaving = state.isSavingBatch,
-                saveError = state.saveBatchError,
-                onSaveBatchClick = { onEvent(ProductDetailEvent.OnSaveProductBatch) },
+                onEvent = onEvent,
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -259,9 +232,9 @@ private fun ProductDetailContent(
 }
 
 @Composable
-private fun SavingBatchOverlay() {
+private fun SavingBatchOverlay(modifier: Modifier = Modifier) {
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -283,10 +256,16 @@ private fun SavingBatchOverlay() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProductInfoCard(product: Product) {
+private fun ProductInfoCard(
+    product: Product,
+    modifier: Modifier = Modifier,
+) {
     val totalStock = product.batches.sumOf { it.stock }
 
-    DetailSectionCard(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+    DetailSectionCard(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = modifier,
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -346,23 +325,19 @@ private fun ProductInfoCard(product: Product) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddBatchSection(
-    stockInput: String,
-    onStockChange: (String) -> Unit,
-    totalBatchPriceInput: String,
-    onTotalBatchPriceChange: (String) -> Unit,
+    state: ProductDetailUiState,
     unitPurchasePrice: Double?,
-    selectedPercentage: Int?,
-    onPercentageSelect: (Int) -> Unit,
-    salePriceInput: String,
-    onSalePriceChange: (String) -> Unit,
-    expirationDate: String,
-    onExpirationDateChange: (String) -> Unit,
     canAddBatch: Boolean,
-    isSaving: Boolean,
-    saveError: String?,
-    onSaveBatchClick: () -> Unit,
+    onEvent: (ProductDetailEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    DetailSectionCard(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+    val isSaving = state.isSavingBatch
+    val saveError = state.saveBatchError
+
+    DetailSectionCard(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = modifier,
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = stringResource(R.string.add_batch_title),
@@ -382,21 +357,19 @@ private fun AddBatchSection(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DetailFormField(
                 label = stringResource(R.string.batch_stock_field),
-                value = stockInput,
-                onValueChange = onStockChange,
+                value = state.stockInput,
+                onValueChange = { onEvent(ProductDetailEvent.OnStockChange(it)) },
                 placeholder = stringResource(R.string.batch_stock_placeholder),
                 keyboardType = KeyboardType.Number,
-                mono = true,
                 modifier = Modifier.weight(1f),
                 enabled = !isSaving,
             )
             DetailFormField(
                 label = stringResource(R.string.batch_total_price_field),
-                value = totalBatchPriceInput,
-                onValueChange = onTotalBatchPriceChange,
+                value = state.totalBatchPriceInput,
+                onValueChange = { onEvent(ProductDetailEvent.OnTotalBatchPriceChange(it)) },
                 placeholder = stringResource(R.string.batch_total_price_placeholder),
                 keyboardType = KeyboardType.Decimal,
-                mono = true,
                 modifier = Modifier.weight(1f),
                 enabled = !isSaving,
             )
@@ -449,8 +422,8 @@ private fun AddBatchSection(
                         "+$percentage%"
                     }
                     FilterChip(
-                        selected = selectedPercentage == percentage && suggestedPrice != null,
-                        onClick = { onPercentageSelect(percentage) },
+                        selected = state.selectedPercentage == percentage && suggestedPrice != null,
+                        onClick = { onEvent(ProductDetailEvent.OnSuggestedPercentageSelect(percentage)) },
                         enabled = unitPurchasePrice != null && !isSaving,
                         label = {
                             Text(
@@ -471,19 +444,18 @@ private fun AddBatchSection(
 
         DetailFormField(
             label = stringResource(R.string.sale_price_unit_field),
-            value = salePriceInput,
-            onValueChange = onSalePriceChange,
+            value = state.salePriceInput,
+            onValueChange = { onEvent(ProductDetailEvent.OnSalePriceChange(it)) },
             placeholder = stringResource(R.string.sale_price_unit_placeholder),
             keyboardType = KeyboardType.Number,
-            mono = true,
             enabled = !isSaving,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             DetailFormLabel(stringResource(R.string.expiration_optional_label))
             OptionalExpirationDateField(
-                date = expirationDate,
-                onDateChange = onExpirationDateChange,
+                date = state.expirationDate,
+                onDateChange = { onEvent(ProductDetailEvent.OnExpirationDateChange(it)) },
                 enabled = !isSaving,
             )
         }
@@ -498,7 +470,7 @@ private fun AddBatchSection(
         }
 
         Button(
-            onClick = onSaveBatchClick,
+            onClick = { onEvent(ProductDetailEvent.OnSaveProductBatch) },
             enabled = canAddBatch,
             modifier = Modifier
                 .fillMaxWidth()
@@ -529,8 +501,14 @@ private fun AddBatchSection(
 }
 
 @Composable
-private fun BatchesListSection(batches: List<ProductBatch>) {
-    DetailSectionCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+private fun BatchesListSection(
+    batches: List<ProductBatch>,
+    modifier: Modifier = Modifier,
+) {
+    DetailSectionCard(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier,
+    ) {
         Text(
             text = stringResource(R.string.registered_batches),
             color = MaterialTheme.colorScheme.onSurface,
@@ -558,8 +536,14 @@ private fun BatchesListSection(batches: List<ProductBatch>) {
 }
 
 @Composable
-private fun BatchRow(batch: ProductBatch) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun BatchRow(
+    batch: ProductBatch,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -610,13 +594,14 @@ private fun BatchRow(batch: ProductBatch) {
 private fun OptionalExpirationDateField(
     date: String,
     onDateChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
 
     Surface(
         onClick = { if (enabled) showDialog = true },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -700,10 +685,11 @@ private fun OptionalExpirationDateField(
 @Composable
 private fun DetailSectionCard(
     color: Color,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = color,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -737,7 +723,6 @@ private fun DetailFormField(
     placeholder: String,
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
-    mono: Boolean = false,
     enabled: Boolean = true,
 ) {
     Column(
@@ -759,10 +744,10 @@ private fun DetailFormField(
                 )
             },
             textStyle = TextStyle(
-                fontSize = if (mono) 13.sp else 14.sp,
-                lineHeight = if (mono) 18.sp else 20.sp,
-                fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
-                fontWeight = if (mono) FontWeight.Medium else FontWeight.Normal,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
             ),
             singleLine = true,
@@ -842,6 +827,7 @@ private fun ProductDetailScreenPreview() {
         ProductDetailScreen(
             state = ProductDetailUiState(product = sampleProduct),
             onBack = {},
+            onBatchSaved = {},
             onEvent = {},
         )
     }
