@@ -1,13 +1,11 @@
 package com.jarabrama.tienda.infrastructure.supabase
 
-import com.jarabrama.tienda.domain.model.Product
-import com.jarabrama.tienda.domain.model.ProductCategory
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.UUID
 
 class SupabaseProductRepositoryTest {
 
@@ -27,5 +25,18 @@ class SupabaseProductRepositoryTest {
             // Expected in unit test without a real/mocked client chain; presence is what we check.
         }
         assertTrue(true)
+    }
+
+    @Test
+    fun `withAvailableStock ignores batches without stock`() {
+        val rows = listOf(
+            ProductBatchRow(id = "1", productId = "p", price = 100, stock = 0),
+            ProductBatchRow(id = "2", productId = "p", price = 100, stock = 3),
+            ProductBatchRow(id = "3", productId = "p", price = 100, stock = -1),
+        )
+
+        val result = rows.withAvailableStock()
+
+        assertEquals(listOf("2"), result.map { it.id })
     }
 }

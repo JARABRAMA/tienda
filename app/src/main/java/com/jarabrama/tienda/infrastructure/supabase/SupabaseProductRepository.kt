@@ -81,6 +81,7 @@ class SupabaseProductRepository @Inject constructor(
                 filter { eq("product_id", id.toString()) }
             }
             .decodeList<ProductBatchRow>()
+            .withAvailableStock()
 
         return productRow.toDomain(batchRows.map { it.toDomain(id) })
     }
@@ -122,6 +123,7 @@ class SupabaseProductRepository @Inject constructor(
                     filter { eq("product_id", pid.toString()) }
                 }
                 .decodeList<ProductBatchRow>()
+                .withAvailableStock()
             row.toDomain(batchRows.map { it.toDomain(pid) })
         }
 
@@ -158,3 +160,6 @@ class SupabaseProductRepository @Inject constructor(
         const val PRODUCT_BATCHES_TABLE = "product_batches"
     }
 }
+
+internal fun List<ProductBatchRow>.withAvailableStock(): List<ProductBatchRow> =
+    filter { it.stock > 0 }

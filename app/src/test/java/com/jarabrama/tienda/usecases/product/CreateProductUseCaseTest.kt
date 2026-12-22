@@ -35,6 +35,7 @@ class CreateProductUseCaseTest {
             batches = listOf(
                 ProductBatch(
                     productId = UUID.randomUUID(),
+                    unitPurchasePrice = 800.0,
                     price = 1000,
                     expirationDate = "2026-12-31",
                     stock = 10
