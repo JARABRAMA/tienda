@@ -7,4 +7,5 @@ sealed interface ProductDetailEvent {
     data class OnSuggestedPercentageSelect(val percentage: Int) : ProductDetailEvent
     data class OnExpirationDateChange(val value: String) : ProductDetailEvent
     data object OnAddBatch : ProductDetailEvent
+    data object OnSaveProductBatch : ProductDetailEvent
 }

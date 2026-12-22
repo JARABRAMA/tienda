@@ -7,6 +7,7 @@ import com.jarabrama.tienda.domain.model.ProductBatch
 import com.jarabrama.tienda.ui.events.ProductDetailEvent
 import com.jarabrama.tienda.ui.states.ProductDetailUiState
 import com.jarabrama.tienda.usecases.product.GetProductByIdUseCase
+import com.jarabrama.tienda.usecases.productBatch.CreateProductBatchUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,7 @@ import kotlin.math.ceil
 @HiltViewModel
 class ProductDetailViewModel @Inject constructor(
     private val getProductByIdUseCase: GetProductByIdUseCase,
+    private val createProductBatchUseCase: CreateProductBatchUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -88,6 +90,7 @@ class ProductDetailViewModel @Inject constructor(
             }
 
             ProductDetailEvent.OnAddBatch -> addBatch()
+            ProductDetailEvent.OnSaveProductBatch -> saveProductBatch()
         }
     }
 
@@ -153,6 +156,57 @@ class ProductDetailViewModel @Inject constructor(
                 selectedPercentage = null,
                 expirationDate = "",
             )
+        }
+    }
+
+    private fun saveProductBatch() {
+        val current = _state.value
+        if (current.isSavingBatch) return
+        val product = current.product ?: return
+        val stock = current.stockInput.toIntOrNull()?.takeIf { it > 0 } ?: return
+        val unitPurchasePrice = current.unitPurchasePrice() ?: return
+        val salePrice = current.salePriceInput.toIntOrNull()?.takeIf { it > 0 } ?: return
+        val pid = product.id ?: productId ?: return
+
+        val batch = ProductBatch(
+            id = null,
+            productId = pid,
+            unitPurchasePrice = unitPurchasePrice,
+            price = salePrice,
+            expirationDate = current.expirationDate.takeIf { it.isNotBlank() },
+            stock = stock,
+        )
+
+        viewModelScope.launch {
+            _state.update { it.copy(isSavingBatch = true, saveBatchError = null) }
+            createProductBatchUseCase.execute(batch)
+                .onSuccess { saved ->
+                    _state.update { state ->
+                        val updatedProduct = state.product?.let { p ->
+                            p.copy(batches = p.batches + saved)
+                        }
+                        state.copy(
+                            isSavingBatch = false,
+                            isBatchSaved = true,
+                            saveBatchError = null,
+                            product = updatedProduct,
+                            stockInput = "",
+                            totalBatchPriceInput = "",
+                            salePriceInput = "",
+                            selectedPercentage = null,
+                            expirationDate = "",
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    _state.update {
+                        it.copy(
+                            isSavingBatch = false,
+                            isBatchSaved = false,
+                            saveBatchError = error.message ?: "Error al guardar el lote",
+                        )
+                    }
+                }
         }
     }
 

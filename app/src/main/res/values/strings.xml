@@ -66,4 +66,7 @@
     <string name="expiration_optional_label">Vencimiento (opcional)</string>
     <string name="clear_date">Limpiar fecha</string>
     <string name="add_batch_button">Agregar lote</string>
+    <string name="save_batch_button">Guardar lote</string>
+    <string name="saving_batch">Guardando lote...</string>
+    <string name="batch_save_error">No se pudo guardar el lote</string>
 </resources>

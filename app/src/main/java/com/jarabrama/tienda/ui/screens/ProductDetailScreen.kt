@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,6 +83,12 @@ fun ProductDetailScreen(
     onBack: () -> Unit,
     onEvent: (ProductDetailEvent) -> Unit,
 ) {
+    LaunchedEffect(state.isBatchSaved) {
+        if (state.isBatchSaved) {
+            onBack()
+        }
+    }
+
     when {
         state.isLoading -> {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -176,70 +183,101 @@ private fun ProductDetailContent(
         null
     }
     val salePrice = state.salePriceInput.toIntOrNull()?.takeIf { it > 0 }
-    val canAddBatch = unitPurchasePrice != null && salePrice != null
+    val canAddBatch = unitPurchasePrice != null && salePrice != null && !state.isSavingBatch
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-    ) {
-        Spacer(modifier = Modifier.height(20.dp))
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
+            Spacer(modifier = Modifier.height(20.dp))
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.back_to_inventory),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack, enabled = !state.isSavingBatch) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back_to_inventory),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Column {
+                    Text(
+                        text = stringResource(R.string.product_detail_title),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 20.sp,
+                        lineHeight = 26.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = stringResource(R.string.product_detail_subtitle),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        letterSpacing = 0.1.sp,
+                    )
+                }
             }
-            Column {
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            ProductInfoCard(product = product)
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            BatchesListSection(batches = product.batches)
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            AddBatchSection(
+                stockInput = state.stockInput,
+                onStockChange = { onEvent(ProductDetailEvent.OnStockChange(it)) },
+                totalBatchPriceInput = state.totalBatchPriceInput,
+                onTotalBatchPriceChange = { onEvent(ProductDetailEvent.OnTotalBatchPriceChange(it)) },
+                unitPurchasePrice = unitPurchasePrice,
+                selectedPercentage = state.selectedPercentage,
+                onPercentageSelect = { onEvent(ProductDetailEvent.OnSuggestedPercentageSelect(it)) },
+                salePriceInput = state.salePriceInput,
+                onSalePriceChange = { onEvent(ProductDetailEvent.OnSalePriceChange(it)) },
+                expirationDate = state.expirationDate,
+                onExpirationDateChange = { onEvent(ProductDetailEvent.OnExpirationDateChange(it)) },
+                canAddBatch = canAddBatch,
+                isSaving = state.isSavingBatch,
+                saveError = state.saveBatchError,
+                onSaveBatchClick = { onEvent(ProductDetailEvent.OnSaveProductBatch) },
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
+        if (state.isSavingBatch) {
+            SavingBatchOverlay()
+        }
+    }
+}
+
+@Composable
+private fun SavingBatchOverlay() {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CircularProgressIndicator()
                 Text(
-                    text = stringResource(R.string.product_detail_title),
+                    text = stringResource(R.string.saving_batch),
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 20.sp,
-                    lineHeight = 26.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = stringResource(R.string.product_detail_subtitle),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    letterSpacing = 0.1.sp,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        ProductInfoCard(product = product)
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        BatchesListSection(batches = product.batches)
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        AddBatchSection(
-            stockInput = state.stockInput,
-            onStockChange = { onEvent(ProductDetailEvent.OnStockChange(it)) },
-            totalBatchPriceInput = state.totalBatchPriceInput,
-            onTotalBatchPriceChange = { onEvent(ProductDetailEvent.OnTotalBatchPriceChange(it)) },
-            unitPurchasePrice = unitPurchasePrice,
-            selectedPercentage = state.selectedPercentage,
-            onPercentageSelect = { onEvent(ProductDetailEvent.OnSuggestedPercentageSelect(it)) },
-            salePriceInput = state.salePriceInput,
-            onSalePriceChange = { onEvent(ProductDetailEvent.OnSalePriceChange(it)) },
-            expirationDate = state.expirationDate,
-            onExpirationDateChange = { onEvent(ProductDetailEvent.OnExpirationDateChange(it)) },
-            canAddBatch = canAddBatch,
-            onAddBatchClick = { onEvent(ProductDetailEvent.OnAddBatch) },
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
@@ -320,7 +358,9 @@ private fun AddBatchSection(
     expirationDate: String,
     onExpirationDateChange: (String) -> Unit,
     canAddBatch: Boolean,
-    onAddBatchClick: () -> Unit,
+    isSaving: Boolean,
+    saveError: String?,
+    onSaveBatchClick: () -> Unit,
 ) {
     DetailSectionCard(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -348,6 +388,7 @@ private fun AddBatchSection(
                 keyboardType = KeyboardType.Number,
                 mono = true,
                 modifier = Modifier.weight(1f),
+                enabled = !isSaving,
             )
             DetailFormField(
                 label = stringResource(R.string.batch_total_price_field),
@@ -357,6 +398,7 @@ private fun AddBatchSection(
                 keyboardType = KeyboardType.Decimal,
                 mono = true,
                 modifier = Modifier.weight(1f),
+                enabled = !isSaving,
             )
         }
 
@@ -409,7 +451,7 @@ private fun AddBatchSection(
                     FilterChip(
                         selected = selectedPercentage == percentage && suggestedPrice != null,
                         onClick = { onPercentageSelect(percentage) },
-                        enabled = unitPurchasePrice != null,
+                        enabled = unitPurchasePrice != null && !isSaving,
                         label = {
                             Text(
                                 text = label,
@@ -434,6 +476,7 @@ private fun AddBatchSection(
             placeholder = stringResource(R.string.sale_price_unit_placeholder),
             keyboardType = KeyboardType.Number,
             mono = true,
+            enabled = !isSaving,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -441,11 +484,21 @@ private fun AddBatchSection(
             OptionalExpirationDateField(
                 date = expirationDate,
                 onDateChange = onExpirationDateChange,
+                enabled = !isSaving,
+            )
+        }
+
+        if (saveError != null) {
+            Text(
+                text = saveError.ifBlank { stringResource(R.string.batch_save_error) },
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
             )
         }
 
         Button(
-            onClick = onAddBatchClick,
+            onClick = onSaveBatchClick,
             enabled = canAddBatch,
             modifier = Modifier
                 .fillMaxWidth()
@@ -456,13 +509,21 @@ private fun AddBatchSection(
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
         ) {
-            Text(
-                text = stringResource(R.string.add_batch_button),
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.1.sp,
-            )
+            if (isSaving) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp,
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.save_batch_button),
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.1.sp,
+                )
+            }
         }
     }
 }
@@ -549,11 +610,12 @@ private fun BatchRow(batch: ProductBatch) {
 private fun OptionalExpirationDateField(
     date: String,
     onDateChange: (String) -> Unit,
+    enabled: Boolean = true,
 ) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
 
     Surface(
-        onClick = { showDialog = true },
+        onClick = { if (enabled) showDialog = true },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -580,7 +642,7 @@ private fun OptionalExpirationDateField(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                if (date.isNotBlank()) {
+                if (date.isNotBlank() && enabled) {
                     IconButton(
                         onClick = { onDateChange("") },
                         modifier = Modifier.size(24.dp),
@@ -676,6 +738,7 @@ private fun DetailFormField(
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
     mono: Boolean = false,
+    enabled: Boolean = true,
 ) {
     Column(
         modifier = modifier,
@@ -685,6 +748,7 @@ private fun DetailFormField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
+            enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
             placeholder = {
                 Text(

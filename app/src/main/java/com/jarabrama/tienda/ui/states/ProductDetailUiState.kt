@@ -11,5 +11,7 @@ data class ProductDetailUiState(
     val salePriceInput: String = "",
     val selectedPercentage: Int? = null,
     val expirationDate: String = "",
+    val isSavingBatch: Boolean = false,
+    val isBatchSaved: Boolean = false,
+    val saveBatchError: String? = null,
 )
-
