@@ -68,6 +68,7 @@ import com.jarabrama.tienda.ui.components.CategoryChip
 import com.jarabrama.tienda.ui.events.ProductDetailEvent
 import com.jarabrama.tienda.ui.states.ProductDetailUiState
 import com.jarabrama.tienda.ui.theme.TiendaTheme
+import io.ktor.sse.SPACE
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -282,14 +283,7 @@ private fun ProductInfoCard(
                     lineHeight = 24.sp,
                     fontWeight = FontWeight.Bold,
                 )
-                if (product.description.isNotBlank()) {
-                    Text(
-                        text = product.description,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                    )
-                }
+
             }
             Surface(
                 shape = CircleShape,
@@ -303,6 +297,15 @@ private fun ProductInfoCard(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
+        }
+
+        if (product.description.isNotBlank()) {
+            Text(
+                text = product.description,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
         }
 
         if (product.categories.isNotEmpty()) {
@@ -576,6 +579,7 @@ private fun BatchRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
             )
+            Spacer(Modifier.padding(horizontal = 8.dp))
             Text(
                 text = if (!batch.expirationDate.isNullOrBlank()) {
                     stringResource(R.string.batch_expiration_label, batch.expirationDate)
@@ -584,6 +588,7 @@ private fun BatchRow(
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
+                textAlign = TextAlign.Center
             )
         }
     }

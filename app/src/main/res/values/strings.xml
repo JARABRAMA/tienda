@@ -45,7 +45,7 @@
     <string name="product_detail_title">Detalle del producto</string>
     <string name="product_detail_subtitle">Información y lotes</string>
     <string name="product_not_found">Producto no encontrado</string>
-    <string name="total_stock_label">Stock total: %1$d uds</string>
+    <string name="total_stock_label">%1$d uds</string>
     <string name="registered_batches">Lotes registrados</string>
     <string name="no_batches_registered">No hay lotes registrados para este producto</string>
     <string name="batch_stock_label">%1$d uds</string>
