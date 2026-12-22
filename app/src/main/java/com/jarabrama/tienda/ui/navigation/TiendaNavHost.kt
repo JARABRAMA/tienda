@@ -12,15 +12,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -30,6 +36,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.jarabrama.tienda.R
 import com.jarabrama.tienda.ui.screens.FiadosScreen
 import com.jarabrama.tienda.ui.screens.InicioScreen
 import com.jarabrama.tienda.ui.screens.InventarioScreen
@@ -43,6 +50,7 @@ import com.jarabrama.tienda.ui.viemodels.LoginViewModel
 import com.jarabrama.tienda.ui.viemodels.NewProductViewModel
 import com.jarabrama.tienda.ui.viemodels.ProductDetailViewModel
 import com.jarabrama.tienda.ui.events.InventarioEvent
+import kotlinx.coroutines.launch
 
 private const val INVENTORY_REFRESH_KEY = "inventory_refresh"
 
@@ -78,9 +86,14 @@ fun TiendaNavHost(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = BottomDestination.entries.any { it.route == currentRoute }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val productCreatedMessage = stringResource(R.string.product_created)
+    val addNewBatchLabel = stringResource(R.string.add_new_batch)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
                 BottomBar(
@@ -149,11 +162,21 @@ fun TiendaNavHost(
                     state = state,
                     onEvent = viewModel::onEvent,
                     onBack = { navController.popBackStack() },
-                    onSaveSuccess = {
+                    onSaveSuccess = { productId ->
                         navController.previousBackStackEntry
                             ?.savedStateHandle
                             ?.set(INVENTORY_REFRESH_KEY, true)
                         navController.popBackStack()
+                        coroutineScope.launch {
+                            val result = snackbarHostState.showSnackbar(
+                                message = productCreatedMessage,
+                                actionLabel = addNewBatchLabel,
+                                duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) {
+                                navController.navigate(Routes.productDetail(productId.toString()))
+                            }
+                        }
                     },
                 )
             }

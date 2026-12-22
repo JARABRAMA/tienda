@@ -70,4 +70,6 @@
     <string name="save_batch_button">Guardar lote</string>
     <string name="saving_batch">Guardando lote...</string>
     <string name="batch_save_error">No se pudo guardar el lote</string>
+    <string name="product_created">Producto creado</string>
+    <string name="add_new_batch">Añadir nuevo lote</string>
 </resources>

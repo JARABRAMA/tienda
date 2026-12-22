@@ -48,18 +48,19 @@ import com.jarabrama.tienda.domain.model.ProductCategory
 import com.jarabrama.tienda.ui.components.CategoryChip
 import com.jarabrama.tienda.ui.events.NewProductEvent
 import com.jarabrama.tienda.ui.states.NewProductUiState
+import java.util.UUID
 
 @Composable
 fun NewProductScreen(
     state: NewProductUiState,
     onEvent: (NewProductEvent) -> Unit,
     onBack: () -> Unit,
-    onSaveSuccess: () -> Unit,
+    onSaveSuccess: (UUID) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(state.isSaved) {
         if (state.isSaved) {
-            onSaveSuccess()
+            state.createdProductId?.let(onSaveSuccess)
         }
     }
 

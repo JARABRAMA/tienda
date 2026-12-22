@@ -61,8 +61,14 @@ class NewProductViewModel @Inject constructor(
                 batches = emptyList(),
             )
             createProductUseCase.execute(product)
-                .onSuccess {
-                    _state.update { it.copy(isSaving = false, isSaved = true) }
+                .onSuccess { created ->
+                    _state.update {
+                        it.copy(
+                            isSaving = false,
+                            isSaved = true,
+                            createdProductId = created.id,
+                        )
+                    }
                 }
                 .onFailure { error ->
                     Log.e(TAG, "Error saving product", error)
