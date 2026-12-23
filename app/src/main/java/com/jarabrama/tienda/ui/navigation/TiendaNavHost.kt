@@ -43,7 +43,6 @@ import com.jarabrama.tienda.ui.screens.InventarioScreen
 import com.jarabrama.tienda.ui.screens.LoginScreen
 import com.jarabrama.tienda.ui.screens.NewProductScreen
 import com.jarabrama.tienda.ui.screens.ProductDetailScreen
-import com.jarabrama.tienda.ui.screens.ReportesScreen
 import com.jarabrama.tienda.ui.screens.VentasScreen
 import com.jarabrama.tienda.ui.viemodels.InventarioViewModel
 import com.jarabrama.tienda.ui.viemodels.LoginViewModel
@@ -62,8 +61,6 @@ object Routes {
     const val PRODUCT_DETAIL = "product_detail/{productId}"
     const val VENTAS = "ventas"
     const val FIADOS = "fiados"
-    const val REPORTES = "reportes"
-
     fun productDetail(productId: String): String = "product_detail/$productId"
 }
 
@@ -76,7 +73,6 @@ enum class BottomDestination(
     Inventario(Routes.INVENTARIO, "Inventario", Icons.AutoMirrored.Filled.List),
     Ventas(Routes.VENTAS, "Ventas", Icons.Filled.ShoppingCart),
     Fiados(Routes.FIADOS, "Fiados", Icons.Filled.Person),
-    Reportes(Routes.REPORTES, "Reportes", Icons.Filled.Info),
 }
 
 @Composable
@@ -200,7 +196,6 @@ fun TiendaNavHost(
             }
             composable(Routes.VENTAS) { VentasScreen() }
             composable(Routes.FIADOS) { FiadosScreen() }
-            composable(Routes.REPORTES) { ReportesScreen() }
         }
     }
 }
